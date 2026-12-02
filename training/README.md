@@ -91,19 +91,17 @@ python train.py --data_dir data/ --smoke_test --out ../backend/weights/model.pth
 
 ### Arguments
 
-| Argument        | Default              | Description                                    |
-| --------------- | -------------------- | ---------------------------------------------- |
-| `--data_dir`    | required             | path to `data/`                                |
-| `--csv`         | auto-detect          | labels CSV if the layout isn't recognised      |
-| `--images_dir`  | auto-detect          | image folder if the layout isn't recognised    |
-| `--epochs`      | `15`                 | number of epochs                               |
-| `--batch_size`  | `32`                 | batch size                                     |
-| `--lr`          | `1e-4`               | learning rate (Adam)                           |
-| `--out`         | `weights/model.pth`  | where to save the best weights                 |
-| `--val_size`    | `0.15`               | validation fraction                            |
-| `--num_workers` | `2`                  | DataLoader workers, use `0` on Windows if it hangs |
-| `--seed`        | `42`                 | seed for the split and all RNGs                |
-| `--smoke_test`  | off                  | 100 images, 1 epoch                            |
+- `--data_dir`: path to `data/` (default required)
+- `--csv`: labels CSV if the layout isn't recognised (default auto-detect)
+- `--images_dir`: image folder if the layout isn't recognised (default auto-detect)
+- `--epochs`: number of epochs (default `15`)
+- `--batch_size`: batch size (default `32`)
+- `--lr`: learning rate (Adam) (default `1e-4`)
+- `--out`: where to save the best weights (default `weights/model.pth`)
+- `--val_size`: validation fraction (default `0.15`)
+- `--num_workers`: DataLoader workers, use `0` on Windows if it hangs (default `2`)
+- `--seed`: seed for the split and all RNGs (default `42`)
+- `--smoke_test`: 100 images, 1 epoch (default off)
 
 ### Output
 
@@ -141,13 +139,11 @@ files.download('model.pth')
 python evaluate.py --data_dir data/ --weights ../backend/weights/model.pth --out_dir reports/
 ```
 
-| Metric | Why |
-| ------ | --- |
-| Quadratic weighted kappa | main metric. Grades are ordinal so errors are penalised by squared grade distance. Also what the Kaggle competition used. |
-| Accuracy | for reference only, misleading on imbalanced data |
-| Per-class precision / recall / F1 | shows whether rare severe grades are detected |
-| Confusion matrix | where errors happen, saved as JSON and PNG |
-| Referable-DR sensitivity / specificity | grade >= 2 vs < 2, the screening view |
+- Quadratic weighted kappa: main metric. Grades are ordinal so errors are penalised by squared grade distance. Also what the Kaggle competition used.
+- Accuracy: for reference only, misleading on imbalanced data
+- Per-class precision / recall / F1: shows whether rare severe grades are detected
+- Confusion matrix: where errors happen, saved as JSON and PNG
+- Referable-DR sensitivity / specificity: grade >= 2 vs < 2, the screening view
 
 Outputs go to `reports/`: `eval_metrics.json` and `confusion_matrix.png`.
 
@@ -180,11 +176,9 @@ If `untrained` is still `true`, the file isn't where the backend expects it. Set
 
 ## Results
 
-| Metric                          | Expected range   | Got (seed 42) |
-| ------------------------------- | ---------------- | ------------- |
-| Validation quadratic weighted κ | 0.75 - 0.85      | 0.9361        |
-| Validation accuracy             | 70 - 80 %        | 84.8 %        |
-| Training time (Colab T4)        | ~30 - 45 min     | ~60 min       |
+- Validation quadratic weighted κ: expected 0.75 - 0.85, got 0.9361 with seed 42
+- Validation accuracy: expected 70 - 80 %, got 84.8 % with seed 42
+- Training time (Colab T4): expected ~30 - 45 min, got ~60 min with seed 42
 
 This is a 15-epoch run on the training part of the `mariaherrerot/aptos2019` mirror, validated on a seeded 15 % split. That split is easier than the competition test set, so it's an in-domain validation number and not comparable to the leaderboard. The per-class results in the [Model Card](../docs/MODEL_CARD.md) are weaker than the overall kappa.
 

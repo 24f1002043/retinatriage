@@ -33,31 +33,14 @@ The same prediction with the full probability distribution and the Grad-CAM over
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph Client["React SPA (Vite)"]
-        U[Fundus image upload] --> P[Results panel<br/>grade · probabilities · heatmap]
-    end
+1. The React client uploads a fundus image to `POST /predict`.
+2. FastAPI checks the file type, size and whether it decodes.
+3. The image is resized to 224x224 and normalised with ImageNet statistics.
+4. ResNet50 gives a probability for each of the five grades.
+5. Grad-CAM makes a heatmap from `layer4`, returned as a base64 PNG.
+6. The client shows the grade, the probabilities and the heatmap.
 
-    subgraph API["FastAPI service"]
-        V[Validate<br/>type · size · decodability] --> PRE[Preprocess<br/>224x224 · ImageNet norm]
-        PRE --> M[ResNet50<br/>5-way classifier]
-        M --> S[Softmax<br/>probabilities]
-        M --> G[Grad-CAM<br/>layer4 bottleneck]
-        G --> O[Overlay to base64 PNG]
-    end
-
-    subgraph Training["Training pipeline"]
-        D[(APTOS-2019<br/>3,662 images)] --> W[Weighted cross-entropy<br/>+ augmentation]
-        W --> K[Select best epoch<br/>by quadratic kappa]
-        K --> CK[[model.pth]]
-    end
-
-    U -->|multipart POST /predict| V
-    S --> P
-    O --> P
-    CK -.loaded at startup.-> M
-```
+Training uses weighted cross-entropy with augmentation, keeps the best epoch by quadratic kappa and saves `model.pth`, which the API loads at startup.
 
 The validation transform in `training/train.py` and the inference transform in `backend/model.py` have to stay the same, otherwise predictions get worse without any error. [A test](tests/test_training.py) checks this.
 
@@ -124,25 +107,21 @@ Reports quadratic weighted kappa, per-class precision/recall/F1, the confusion m
 
 Best epoch (14 of 15) on a held-out validation split of 440 images, selected by kappa:
 
-| Metric | Value |
-| --- | --- |
-| Quadratic weighted kappa | 0.9361 |
-| Accuracy | 0.8477 |
-| Referable-DR sensitivity (grade >= 2) | 0.9106 |
-| Referable-DR specificity | 0.9425 |
-| Macro F1 | 0.74 |
+- Quadratic weighted kappa: 0.9361
+- Accuracy: 0.8477
+- Referable-DR sensitivity (grade >= 2): 0.9106
+- Referable-DR specificity: 0.9425
+- Macro F1: 0.74
 
 ![Validation confusion matrix](assets/images/confusion-matrix.png)
 
 Per class:
 
-| Grade | Precision | Recall | F1 | Support |
-| --- | --- | --- | --- | --- |
-| No DR | 0.98 | 0.98 | 0.98 | 216 |
-| Mild | 0.59 | 0.60 | 0.59 | 45 |
-| Moderate | 0.78 | 0.78 | 0.78 | 121 |
-| Severe | 0.55 | 0.52 | 0.53 | 23 |
-| Proliferative DR | 0.80 | 0.80 | 0.80 | 35 |
+- No DR: precision 0.98, recall 0.98, F1 0.98 (216 images)
+- Mild: precision 0.59, recall 0.60, F1 0.59 (45 images)
+- Moderate: precision 0.78, recall 0.78, F1 0.78 (121 images)
+- Severe: precision 0.55, recall 0.52, F1 0.53 (23 images)
+- Proliferative DR: precision 0.80, recall 0.80, F1 0.80 (35 images)
 
 Kappa of 0.94 with macro F1 of 0.74 is expected here. The model is very good on No DR and decent on the most severe grades, but weak on Mild and Severe, which are also the grades clinicians disagree on most. Most errors are off by one grade, which quadratic weighting barely penalises. Only 8 of 440 predictions are off by two or more.
 
@@ -154,23 +133,19 @@ Raw outputs from this run: [eval_metrics.json](docs/results/eval_metrics.json) (
 
 ## DR grades
 
-| Grade | Label | Description |
-| --- | --- | --- |
-| 0 | No DR | No signs of diabetic retinopathy |
-| 1 | Mild | Mild nonproliferative DR (microaneurysms only) |
-| 2 | Moderate | Moderate nonproliferative DR |
-| 3 | Severe | Severe nonproliferative DR |
-| 4 | Proliferative DR | Neovascularisation present |
+- 0, No DR: No signs of diabetic retinopathy
+- 1, Mild: Mild nonproliferative DR (microaneurysms only)
+- 2, Moderate: Moderate nonproliferative DR
+- 3, Severe: Severe nonproliferative DR
+- 4, Proliferative DR: Neovascularisation present
 
 ## API
 
 OpenAPI docs are at `/docs`.
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| `GET` | `/` | service info and class list |
-| `GET` | `/health` | status, device, and whether real weights are loaded |
-| `POST` | `/predict` | grade a fundus image (`multipart/form-data`, field `file`) |
+- `GET /`: service info and class list
+- `GET /health`: status, device, and whether real weights are loaded
+- `POST /predict`: grade a fundus image (`multipart/form-data`, field `file`)
 
 ```bash
 curl -X POST http://localhost:8000/predict -F "file=@fundus.png"
@@ -197,13 +172,11 @@ Errors: `400` unreadable image, `413` file too large, `415` unsupported type, `4
 
 All optional, each has a local default.
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `RETINATRIAGE_WEIGHTS` | `backend/weights/model.pth` | checkpoint path |
-| `RETINATRIAGE_ALLOWED_ORIGINS` | `http://localhost:5173` | comma-separated CORS origins |
-| `RETINATRIAGE_MAX_UPLOAD_MB` | `10` | upload size limit |
-| `RETINATRIAGE_FORCE_CPU` | unset | use CPU even if a GPU is available |
-| `VITE_API_BASE` (frontend) | `http://localhost:8000` | backend URL, set at build time |
+- `RETINATRIAGE_WEIGHTS`: checkpoint path (default `backend/weights/model.pth`)
+- `RETINATRIAGE_ALLOWED_ORIGINS`: comma-separated CORS origins (default `http://localhost:5173`)
+- `RETINATRIAGE_MAX_UPLOAD_MB`: upload size limit (default `10`)
+- `RETINATRIAGE_FORCE_CPU`: use CPU even if a GPU is available (default unset)
+- `VITE_API_BASE` (frontend): backend URL, set at build time (default `http://localhost:8000`)
 
 ## Tests
 
@@ -220,35 +193,33 @@ Lint with `ruff check .` (Python) and `npm run lint` (frontend). Both run in CI 
 
 ```
 retinatriage/
-├── backend/                 FastAPI service
-│   ├── main.py              routes, validation, error handling
-│   ├── model.py             ResNet50 and preprocessing
-│   ├── gradcam.py           Grad-CAM overlay
-│   ├── config.py            settings from environment
-│   └── weights/             model.pth goes here (gitignored)
-├── training/
-│   ├── train.py             weighted CE, kappa-based selection
-│   ├── evaluate.py          QWK, confusion matrix, referable-DR metrics
-│   └── README.md            dataset and training guide
-├── frontend/                React (Vite) UI
-│   └── src/App.jsx          upload, analysis, results
-├── tests/                   pytest (API and training)
-├── docs/MODEL_CARD.md       intended use, data, metrics, risks
-├── .github/workflows/ci.yml lint and tests
-└── docker-compose.yml       full stack
+    backend/                 FastAPI service
+        main.py              routes, validation, error handling
+        model.py             ResNet50 and preprocessing
+        gradcam.py           Grad-CAM overlay
+        config.py            settings from environment
+        weights/             model.pth goes here (gitignored)
+    training/
+        train.py             weighted CE, kappa-based selection
+        evaluate.py          QWK, confusion matrix, referable-DR metrics
+        README.md            dataset and training guide
+    frontend/                React (Vite) UI
+        src/App.jsx          upload, analysis, results
+    tests/                   pytest (API and training)
+    docs/MODEL_CARD.md       intended use, data, metrics, risks
+    .github/workflows/ci.yml lint and tests
+    docker-compose.yml       full stack
 ```
 
 ## Stack
 
-| Layer | Technology |
-| --- | --- |
-| Frontend | React 19, Vite, CSS |
-| Backend | FastAPI, Uvicorn |
-| ML | PyTorch, torchvision (ResNet50) |
-| Explainability | pytorch-grad-cam |
-| Data | APTOS 2019 Blindness Detection (Kaggle) |
-| Metrics | scikit-learn (quadratic weighted kappa) |
-| Tooling | pytest, ruff, Oxlint, Docker, GitHub Actions |
+- Frontend: React 19, Vite, CSS
+- Backend: FastAPI, Uvicorn
+- ML: PyTorch, torchvision (ResNet50)
+- Explainability: pytorch-grad-cam
+- Data: APTOS 2019 Blindness Detection (Kaggle)
+- Metrics: scikit-learn (quadratic weighted kappa)
+- Tooling: pytest, ruff, Oxlint, Docker, GitHub Actions
 
 ## References
 

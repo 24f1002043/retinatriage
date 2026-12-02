@@ -15,21 +15,19 @@ The backend needs to be running (default `http://localhost:8000`). To use a diff
 
 ## Scripts
 
-| Command           | Description                    |
-| ----------------- | ------------------------------ |
-| `npm run dev`     | dev server with HMR            |
-| `npm run build`   | production build into `dist/`  |
-| `npm run preview` | serve the production build     |
-| `npm run lint`    | lint with Oxlint               |
+- `npm run dev`: dev server with HMR
+- `npm run build`: production build into `dist/`
+- `npm run preview`: serve the production build
+- `npm run lint`: lint with Oxlint
 
 ## Structure
 
 ```
 src/
-├── App.jsx      upload, analysis and results UI
-├── App.css      component styles
-├── index.css    global styles and dark theme
-└── main.jsx     entry point
+    App.jsx      upload, analysis and results UI
+    App.css      component styles
+    index.css    global styles and dark theme
+    main.jsx     entry point
 ```
 
 ## Backend response

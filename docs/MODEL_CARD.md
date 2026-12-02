@@ -8,34 +8,26 @@
 Model cards follow the format proposed in
 [Mitchell et al., *Model Cards for Model Reporting* (2019)](https://arxiv.org/abs/1810.03993).
 
----
-
 ## 1. Model details
 
-| Field | Value |
-| --- | --- |
-| Task | Ordinal 5-class diabetic retinopathy grading from colour fundus photographs |
-| Architecture | ResNet50, ImageNet-pretrained, final FC layer replaced with a 5-way classifier |
-| Transfer learning | All layers fine-tuned (no frozen backbone) |
-| Input | RGB fundus image, resized to 224 × 224, normalised with ImageNet statistics |
-| Output | Softmax distribution over 5 grades + Grad-CAM saliency overlay |
-| Loss | Cross-entropy weighted by inverse class frequency |
-| Optimiser | Adam, cosine-annealed learning rate |
-| Model selection | Best epoch by **validation quadratic weighted kappa** |
-| Framework | PyTorch / torchvision |
-| Licence | MIT |
+- Task: Ordinal 5-class diabetic retinopathy grading from colour fundus photographs
+- Architecture: ResNet50, ImageNet-pretrained, final FC layer replaced with a 5-way classifier
+- Transfer learning: All layers fine-tuned (no frozen backbone)
+- Input: RGB fundus image, resized to 224 × 224, normalised with ImageNet statistics
+- Output: Softmax distribution over 5 grades + Grad-CAM saliency overlay
+- Loss: Cross-entropy weighted by inverse class frequency
+- Optimiser: Adam, cosine-annealed learning rate
+- Model selection: Best epoch by validation quadratic weighted kappa
+- Framework: PyTorch / torchvision
+- Licence: MIT
 
 ### Grades
 
-| Grade | Label | Clinical meaning |
-| --- | --- | --- |
-| 0 | No DR | No visible diabetic retinopathy |
-| 1 | Mild | Mild nonproliferative DR (microaneurysms only) |
-| 2 | Moderate | Moderate nonproliferative DR |
-| 3 | Severe | Severe nonproliferative DR |
-| 4 | Proliferative DR | Neovascularisation present |
-
----
+- 0, No DR: No visible diabetic retinopathy
+- 1, Mild: Mild nonproliferative DR (microaneurysms only)
+- 2, Moderate: Moderate nonproliferative DR
+- 3, Severe: Severe nonproliferative DR
+- 4, Proliferative DR: Neovascularisation present
 
 ## 2. Intended use
 
@@ -51,22 +43,22 @@ explanation. Educational and portfolio use.
 - Grading eyes with comorbid pathology (glaucoma, AMD, cataract); the model has
   no concept of these and will still emit a confident DR grade.
 
----
-
 ## 3. Training data
 
 [APTOS 2019 Blindness Detection](https://www.kaggle.com/competitions/aptos2019-blindness-detection):
 fundus photographs collected by Aravind Eye Hospital in rural India, graded
-0–4 by trained clinicians. The full competition training set is 3,662 images.
+0-4 by trained clinicians. The full competition training set is 3,662 images.
 
 This checkpoint was trained on the
 [`mariaherrerot/aptos2019`](https://www.kaggle.com/datasets/mariaherrerot/aptos2019)
 community re-upload, which is **pre-split** into train/validation/test. Only its
 training portion was used: **2,930 images**, distributed as
 
-| Grade | 0 | 1 | 2 | 3 | 4 |
-| --- | --- | --- | --- | --- | --- |
-| Images | 1,434 | 300 | 808 | 154 | 234 |
+- grade 0: 1,434 images
+- grade 1: 300 images
+- grade 2: 808 images
+- grade 3: 154 images
+- grade 4: 234 images
 
 **Split:** that 2,930 was further divided 85 % train / 15 % validation (2,490 /
 440), stratified by grade and seeded at 42, so `evaluate.py` reproduces the
@@ -88,8 +80,6 @@ brightness/contrast/saturation jitter at 0.2.
   substantial in the literature; the ceiling on this task is not 1.0 kappa.
 - **No patient-level grouping.** The split is per-image. If the dataset contains
   both eyes of the same patient, some leakage across the split is possible.
-
----
 
 ## 4. Evaluation
 
@@ -117,33 +107,27 @@ rebuilding the exact validation split from the seed.
 Checkpoint from epoch 14 of 15, selected on validation kappa. Validation set:
 440 images held out from the 2,930-image training CSV, stratified, seed 42.
 
-| Metric | Value |
-| --- | --- |
-| **Quadratic weighted kappa** | **0.9361** |
-| Accuracy | 0.8477 |
-| Macro-averaged F1 | 0.74 |
-| Referable-DR sensitivity (grade ≥ 2) | 0.9106 |
-| Referable-DR specificity | 0.9425 |
+- Quadratic weighted kappa: 0.9361
+- Accuracy: 0.8477
+- Macro-averaged F1: 0.74
+- Referable-DR sensitivity (grade ≥ 2): 0.9106
+- Referable-DR specificity: 0.9425
 
 **Per class**
 
-| Grade | Precision | Recall | F1 | Support |
-| --- | --- | --- | --- | --- |
-| 0: No DR | 0.98 | 0.98 | 0.98 | 216 |
-| 1: Mild | 0.59 | 0.60 | 0.59 | 45 |
-| 2: Moderate | 0.78 | 0.78 | 0.78 | 121 |
-| 3: Severe | 0.55 | 0.52 | 0.53 | 23 |
-| 4: Proliferative DR | 0.80 | 0.80 | 0.80 | 35 |
+- 0: No DR: precision 0.98, recall 0.98, F1 0.98 (216 images)
+- 1: Mild: precision 0.59, recall 0.60, F1 0.59 (45 images)
+- 2: Moderate: precision 0.78, recall 0.78, F1 0.78 (121 images)
+- 3: Severe: precision 0.55, recall 0.52, F1 0.53 (23 images)
+- 4: Proliferative DR: precision 0.80, recall 0.80, F1 0.80 (35 images)
 
 **Confusion matrix** (rows = true, columns = predicted)
 
-| | 0 | 1 | 2 | 3 | 4 |
-| --- | --- | --- | --- | --- | --- |
-| **0** | 212 | 4 | 0 | 0 | 0 |
-| **1** | 3 | 27 | 15 | 0 | 0 |
-| **2** | 1 | 15 | 94 | 5 | 6 |
-| **3** | 0 | 0 | 10 | 12 | 1 |
-| **4** | 0 | 0 | 2 | 5 | 28 |
+- true grade 0: 212 predicted as 0, 4 predicted as 1, 0 predicted as 2, 0 predicted as 3, 0 predicted as 4
+- true grade 1: 3 predicted as 0, 27 predicted as 1, 15 predicted as 2, 0 predicted as 3, 0 predicted as 4
+- true grade 2: 1 predicted as 0, 15 predicted as 1, 94 predicted as 2, 5 predicted as 3, 6 predicted as 4
+- true grade 3: 0 predicted as 0, 0 predicted as 1, 10 predicted as 2, 12 predicted as 3, 1 predicted as 4
+- true grade 4: 0 predicted as 0, 0 predicted as 1, 2 predicted as 2, 5 predicted as 3, 28 predicted as 4
 
 ### Interpreting these results honestly
 
@@ -170,8 +154,6 @@ Checkpoint from epoch 14 of 15, selected on validation kappa. Validation set:
   optimise, not accuracy, and the argmax decision rule used here is not tuned
   for it.
 
----
-
 ## 5. Explainability
 
 Every prediction is returned with a **Grad-CAM** overlay
@@ -185,8 +167,6 @@ heatmap is **not** evidence the prediction is correct: a model can attend to the
 right region and still grade it wrong, or attend to an artifact and be right by
 coincidence. The overlay is a debugging and communication aid, not a
 justification.
-
----
 
 ## 6. Ethical considerations and risks
 
@@ -204,8 +184,6 @@ justification.
 - **Confidence is not calibrated.** Softmax outputs are reported raw. No
   temperature scaling or calibration analysis was performed, so a "87 %" should
   not be read as an 87 % probability of being correct.
-
----
 
 ## 7. Caveats
 
